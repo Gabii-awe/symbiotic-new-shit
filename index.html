@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Symbiotic Snake Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: #00ff66;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    h1 {
+      margin: 15px 0;
+      font-size: 28px;
+      text-shadow: 0 0 8px #00ff66, 0 0 16px #4CAF50;
+    }
+    canvas {
+      background: #111;
+      display: block;
+      margin: 0 auto;
+      box-shadow: 0 0 20px #00ff66;
+    }
+    #score {
+      margin-top: 10px;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🟢 Symbiotic Snake</h1>
+  <canvas id="gameCanvas" width="400" height="400"></canvas>
+  <div id="score">Score: 0</div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const box = 20; // size of one block
+    let snake = [{ x: 9 * box, y: 10 * box }];
+    let direction;
+    let food = {
+      x: Math.floor(Math.random() * 19 + 1) * box,
+      y: Math.floor(Math.random() * 19 + 1) * box
+    };
+    let score = 0;
+    let speed = 200; // start slower (200ms per frame)
+    let game;
+
+    document.addEventListener("keydown", directionControl);
+
+    function directionControl(event) {
+      if (event.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      else if (event.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      else if (event.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+      else if (event.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    }
+
+    function draw() {
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw snake
+      for (let i = 0; i < snake.length; i++) {
+        ctx.fillStyle = "#00ff66";
+        ctx.shadowColor = "#00ff66";
+        ctx.shadowBlur = 10;
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+      }
+      ctx.shadowBlur = 0;
+
+      // Draw food as "S"
+      ctx.fillStyle = "#4CAF50";
+      ctx.font = "20px Arial Black";
+      ctx.fillText("S", food.x + 2, food.y + 18);
+
+      // Move snake
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+
+      if (direction === "LEFT") snakeX -= box;
+      if (direction === "UP") snakeY -= box;
+      if (direction === "RIGHT") snakeX += box;
+      if (direction === "DOWN") snakeY += box;
+
+      // Check if food is eaten
+      if (snakeX === food.x && snakeY === food.y) {
+        score++;
+        food = {
+          x: Math.floor(Math.random() * 19 + 1) * box,
+          y: Math.floor(Math.random() * 19 + 1) * box
+        };
+
+        // Increase speed gradually
+        if (speed > 80) { // don't let it get too crazy fast
+          speed -= 10;
+          clearInterval(game);
+          game = setInterval(draw, speed);
+        }
+      } else {
+        snake.pop(); // remove tail
+      }
+
+      let newHead = { x: snakeX, y: snakeY };
+
+      // Game over conditions
+      if (
+        snakeX < 0 ||
+        snakeY < 0 ||
+        snakeX >= canvas.width ||
+        snakeY >= canvas.height ||
+        collision(newHead, snake)
+      ) {
+        clearInterval(game);
+        document.getElementById("score").innerText = "💀 Game Over! Final Score: " + score;
+        return;
+      }
+
+      snake.unshift(newHead);
+
+      document.getElementById("score").innerText = "Score: " + score;
+    }
+
+    function collision(head, array) {
+      for (let i = 0; i < array.length; i++) {
+        if (head.x === array[i].x && head.y === array[i].y) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Start game
+    game = setInterval(draw, speed);
+  </script>
+</body>
+</html>
